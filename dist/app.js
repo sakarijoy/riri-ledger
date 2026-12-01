@@ -61,6 +61,7 @@ const today = new Intl.DateTimeFormat("sv-SE", {
 }).format();
 let month = today.slice(0, 7);
 let filter = "all";
+let categoryFilter = null;
 let quickEntryType = "expense";
 let editingId = null;
 let noticeTimer;
@@ -153,12 +154,22 @@ function monthLabel(period) {
   return Number(period.slice(0, 4)) + "年" + Number(period.slice(5)) + "月";
 }
 
+function setLedgerFilter(type) {
+  filter = type;
+  categoryFilter = null;
+}
+
 function renderEntries(entries) {
   const query = $("ledger-search").value.trim().toLocaleLowerCase();
   const visible = entries.filter((entry) =>
     (filter === "all" || entry.type === filter) &&
+    (categoryFilter === null || entry.category === categoryFilter) &&
     (!query || [entry.note, entry.location, entry.category].some((value) =>
       value?.toLocaleLowerCase().includes(query))));
+  const scope = [filter === "expense" ? "支出" : filter === "income" ? "收入" : "全部",
+    categoryFilter, query ? "搜索结果" : null].filter(Boolean);
+  $("ledger-filter-summary").hidden = filter === "all" && !query;
+  $("ledger-filter-state").textContent = "当前查看：" + scope.join(" · ");
   $("ledger-count").textContent = "共 " + visible.length + " 笔记录";
   const list = $("entries");
   list.replaceChildren();
@@ -215,13 +226,24 @@ function drawChart(rows, { title, description, centerLabel, centerAmount, emptyM
     const percent = magnitude ? Math.abs(amount) / magnitude * 100 : 0;
     if (percent) stops.push(color + " " + current + "% " + (current + percent) + "%");
     current += percent;
-    const row = document.createElement("div");
+    const row = document.createElement("button");
+    row.type = "button";
     row.className = "legend-item";
+    row.dataset.category = label;
+    row.setAttribute("aria-pressed", String(label === categoryFilter));
+    row.setAttribute("aria-controls", "ledger-details");
     row.style.setProperty("--dot", color);
     row.innerHTML = "<i></i><span></span><strong></strong><small></small>";
     row.children[1].textContent = label;
     row.children[2].textContent = money(amount);
     row.children[3].textContent = Math.round(percent) + "%";
+    row.addEventListener("click", () => {
+      categoryFilter = categoryFilter === label ? null : label;
+      for (const button of legend.querySelectorAll("button[data-category]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.category === categoryFilter));
+      }
+      renderEntries(monthRecords());
+    });
     legend.append(row);
   }
   $("ring").style.background = stops.length ? "conic-gradient(" + stops.join(",") + ")" : "";
@@ -243,9 +265,9 @@ function renderCategoryChart(entries, total, type) {
   })).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
   drawChart(rows, {
     title: label + "分类",
-    description: rows.some(({ amount }) => amount < 0)
-      ? "按各类别净" + label + "的绝对值计算占比"
-      : "本月各类别净" + label + "占比",
+    description: rows.length ? (rows.some(({ amount }) => amount < 0)
+      ? "按各类别净" + label + "的绝对值计算占比。点击分类查看明细。"
+      : "点击分类查看明细。") : "",
     centerLabel: "总" + label,
     centerAmount: total,
     emptyMessage: "本月暂无" + label,
@@ -360,39 +382,27 @@ function monthlyBudget(month, budgets) {
 const budgetPercent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 1 });
 
 function renderBudgetProgress(expense, limit) {
+  const progress = $("budget-progress");
+  progress.hidden = limit === null;
+  $("edit-budget").textContent = limit === null ? "设置额度" : "编辑额度";
+  if (limit === null) return;
+
   const used = Math.max(0, expense);
-  const fraction = limit === null ? 0 : used / limit;
-  const over = limit !== null && used > limit;
+  const fraction = used / limit;
+  const over = used > limit;
   const fill = over ? "#b84c43" : "#0d706c";
   const arc = Math.min(fraction, 1) * 100 + "%";
-  $("chart-title").textContent = "额度概览";
-  $("chart-description").textContent = limit === null
-    ? "设置本月支出额度后即可查看使用率。"
-    : "本月净支出占计划额度的比例";
-  $("ring-label").textContent = limit === null ? "未设置额度" : over ? "超过计划" : "已使用";
-  $("ring-total").textContent = limit === null ? "—" : budgetPercent.format(fraction);
-  $("ring").style.background = fraction > 0
+  progress.classList.toggle("is-over-budget", over);
+  $("budget-ring-label").textContent = over ? "超过额度" : "已使用";
+  $("budget-ring-total").textContent = budgetPercent.format(fraction);
+  $("budget-ring").style.background = fraction > 0
     ? "conic-gradient(" + fill + " 0 " + arc + ", #e6f3f4 " + arc + " 100%)"
     : "";
-
-  const rows = [
-    [records === null ? "示例支出" : "实际支出", money(expense), fill],
-    ["计划额度", limit === null ? "未设置" : money(limit), "#98b6bd"],
-  ];
-  if (limit !== null) {
-    rows.push([over ? "超出额度" : "剩余额度", money(Math.abs(limit - used)), over ? fill : "#c8e1e4"]);
-  }
-  const legend = $("legend");
-  legend.replaceChildren();
-  for (const [label, value, color] of rows) {
-    const row = document.createElement("div");
-    row.className = "legend-item budget-progress-item";
-    row.style.setProperty("--dot", color);
-    row.innerHTML = "<i></i><span></span><strong></strong>";
-    row.children[1].textContent = label;
-    row.children[2].textContent = value;
-    legend.append(row);
-  }
+  $("budget-spent-label").textContent = records === null ? "示例支出" : "已花费";
+  $("budget-spent").textContent = money(used);
+  $("budget-limit").textContent = money(limit);
+  $("budget-balance-label").textContent = over ? "超出" : "剩余";
+  $("budget-balance").textContent = money(Math.abs(limit - used));
 }
 
 function render() {
@@ -422,11 +432,10 @@ function render() {
   } catch {
     // Keep transaction totals available if the budget cannot be read.
   }
-  $("monthly-limit-value").textContent = limit === null ? "未设置" : money(limit);
-  $("ring").setAttribute("aria-hidden", String(filter !== "all"));
-  if (filter === "all") renderBudgetProgress(expense, limit);
-  else if (filter === "income") renderCategoryChart(incomes, income, "income");
-  else renderCategoryChart(expenses, expense, "expense");
+  renderBudgetProgress(expense, limit);
+  $("ledger-chart").hidden = filter === "all";
+  if (filter === "income") renderCategoryChart(incomes, income, "income");
+  if (filter === "expense") renderCategoryChart(expenses, expense, "expense");
 }
 
 function shiftedMonth(period, step) {
@@ -701,7 +710,8 @@ $("budget-form").addEventListener("submit", (event) => {
 });
 
 function syncDateDisplay(input) {
-  input.parentElement.querySelector(".date-value").textContent = input.value || "选择日期";
+  input.parentElement.querySelector(".date-value").textContent =
+    input === fields.date && input.value === today ? "今天" : input.value || "选择日期";
 }
 
 for (const input of document.querySelectorAll(".date-control input")) {
@@ -747,6 +757,7 @@ fields.location.addEventListener("input", () => { entryPoint = null; });
 function showPhoto(photo) {
   entryPhoto = photo;
   $("photo-attachment").hidden = !photo;
+  $("upload-photo-label").textContent = photo ? "更换账单照片" : "添加账单照片";
   if (photo) $("photo-preview").src = photo;
   else $("photo-preview").removeAttribute("src");
 }
@@ -930,7 +941,7 @@ form.addEventListener("submit", (event) => {
     return;
   }
   month = entry.date.slice(0, 7);
-  filter = "all";
+  setLedgerFilter("all");
   editor.close();
   render();
   announce("已保存记录");
@@ -982,6 +993,12 @@ quickEntryTabs.forEach((button) => {
   });
 });
 $("ledger-search").addEventListener("input", () => renderEntries(monthRecords()));
+$("clear-ledger-filter").addEventListener("click", () => {
+  $("ledger-search").value = "";
+  setLedgerFilter("all");
+  render();
+  document.querySelector('#ledger-details [data-filter="all"]').focus({ preventScroll: true });
+});
 $("close-editor").addEventListener("click", () => editor.close());
 
 const categoryDialog = $("entry-categories-dialog");
@@ -1203,7 +1220,7 @@ form.querySelectorAll('input[name="type"]').forEach((input) => {
 });
 $("entry-category-options").addEventListener("change", () => renderNoteOptions());
 filters.forEach((button) => button.addEventListener("click", () => {
-  filter = button.dataset.filter;
+  setLedgerFilter(button.dataset.filter);
   render();
 }));
 $("clear-demo").addEventListener("click", () => {

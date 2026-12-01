@@ -78,6 +78,7 @@ h1, h2, p { margin: 0; }
 :is(#overview, #combined) .month-switch { min-width: 0; }
 :is(#overview, #combined) .month-switch button { flex: none; }
 :is(#overview, #combined) .month-picker { flex: 1; min-width: 0; justify-content: center; }
+#overview .month-switch { grid-column: 1 / -1; }
 .primary { display: inline-flex; justify-content: center; align-items: center; gap: 7px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; min-height: 43px; font-weight: 680; padding: 0 16px; font-size: 14px; white-space: nowrap; }
 .primary:hover { background: #095c61; }
 .primary svg { width: 17px; height: 17px; }
@@ -103,6 +104,17 @@ h1, h2, p { margin: 0; }
 .breakdown .panel-heading { grid-column: 1 / -1; }
 .breakdown .ring { margin-block: 0 8px; }
 .panel { padding: 20px 21px; }
+#overview .overview-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 0; overflow: hidden; }
+.overview-summary .metric { padding: 8px 13px; border: 0; border-radius: 0; box-shadow: none; }
+.overview-summary .balance { display: grid; grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding-block: 12px; }
+.overview-summary .metric-filter + .metric-filter { border-inline-start: 1px solid var(--line); }
+.overview-summary .metric strong { margin: 3px 0 1px; font-size: clamp(1.125rem, 4.8vw, 1.375rem); font-variant-numeric: tabular-nums; }
+#overview .overview-summary .balance strong { margin: 0; font-size: 1.75rem; text-align: right; white-space: normal; }
+.overview-summary .metric-icon { width: 25px; height: 25px; }
+.overview-summary .metric-icon svg { width: 16px; height: 16px; }
+.overview-summary .metric-filter:hover, .overview-summary .metric-filter[aria-pressed="true"] { background: #edf7f8; }
+.overview-summary .metric-filter[aria-pressed="true"] { box-shadow: inset 0 -2px var(--accent); }
+.overview-summary .metric-filter:focus-visible { outline-offset: -3px; }
 .panel-heading { justify-content: space-between; gap: 10px; margin-bottom: 15px; }
 h2 { font-size: 17px; letter-spacing: -.02em; }
 .panel-heading p { font-size: 12px; color: var(--muted); margin-top: 6px; }
@@ -157,11 +169,21 @@ h2 { font-size: 17px; letter-spacing: -.02em; }
 .legend-item span { overflow-wrap: anywhere; }
 .legend-item i { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
 .legend-item small { min-width: 34px; text-align: right; color: var(--muted); }
-.monthly-limit { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
-.monthly-limit > div { min-width: 0; }
-.monthly-limit p { margin-top: 3px; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.budget-progress-item { grid-template-columns: 8px minmax(0, 1fr) auto; }
-.budget-progress-item strong { text-align: right; font-variant-numeric: tabular-nums; }
+.panel.overview-budget { margin-bottom: 16px; padding-block: 10px; }
+.overview-budget-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#budget-progress { display: grid; grid-template-columns: clamp(74px, 29%, 108px) minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 9px; }
+.budget-ring { width: 100%; margin: 0; }
+.budget-ring > div { gap: 0; }
+.budget-metrics { display: grid; gap: 7px; margin: 0; font-size: .875rem; }
+.budget-metrics > div { display: grid; align-items: baseline; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.budget-metrics dt { color: var(--muted); }
+.budget-metrics dd { margin: 0; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+#budget-progress.is-over-budget :is(#budget-balance-label, #budget-balance) { color: #a5333e; }
+button.legend-item { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; text-align: left; background: #f8fbfc; }
+button.legend-item:is(:hover, [aria-pressed="true"]) { background: #e7f4f3; border-color: #9eced0; }
+#ledger-filter-summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline: 9px 4px; border-radius: 8px; background: #eef7f7; font-size: .875rem; }
+#ledger-filter-state { min-width: 0; overflow-wrap: anywhere; }
+#clear-ledger-filter { flex: none; white-space: nowrap; background: transparent; }
 .demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 18px; background: #e2f2f5; border-radius: 10px; padding: 8px 14px; color: #285c66; font-size: 12px; }
 .demo-bar span, .demo-bar button { display: inline-flex; align-items: center; gap: 7px; }
 .demo-bar svg { width: 15px; height: 15px; }
@@ -272,6 +294,7 @@ dialog::backdrop { background: #102f3b70; }
 .type input { accent-color: var(--accent); }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
 .amount-display { min-height: 40px; padding: 7px 9px; border: 1px solid #ccdee1; border-radius: 8px; background: white; text-align: left; font-weight: 400; font-variant-numeric: tabular-nums; }
+#entry-amount-field .amount-display { min-height: 48px; font-size: 1.625rem; line-height: 1.15; font-weight: 650; }
 .amount-display[aria-expanded="true"]:has(+ #amount-keypad #close-amount-keypad:not([hidden])) { border-color: var(--accent); }
 #amount-keypad { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 #amount-keypad button { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: #f2f8f8; font-size: 1rem; }
@@ -331,6 +354,7 @@ dialog::backdrop { background: #102f3b70; }
 .attachment-action:hover { background: #dbefef; }
 .attachment-action svg { width: 14px; height: 14px; }
 .entry-note { margin-bottom: 13px; }
+.entry-date-field { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .entry-note .field { margin-bottom: 0; }
 #entry-note-history { display: grid; gap: 4px; margin-top: 7px; }
 .note-history-label { color: var(--muted); font-size: .75rem; }
@@ -339,8 +363,7 @@ dialog::backdrop { background: #102f3b70; }
 .form-error { color: #a5333e; font-size: 12px; margin-bottom: 10px; }
 .form-error:empty { display: none; }
 .photo-field { margin-bottom: 13px; }
-.photo-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.photo-title { font-size: .875rem; font-weight: 650; }
+.entry-photo-action { width: 100%; min-height: 44px; background: #f5f9fa; border: 1px solid var(--line); }
 #photo-attachment { display: flex; flex-direction: column; align-items: start; gap: 7px; margin-top: 8px; }
 #photo-preview { display: block; width: 100%; height: auto; max-height: 220px; object-fit: contain; border-radius: 8px; background: #f2f8f8; }
 .photo-actions { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
@@ -418,7 +441,7 @@ dialog::backdrop { background: #102f3b70; }
   .entry-label strong, .entry-amount { font-size: .9375rem; }
   .metric small, .entry-label small, .ring small { font-size: .75rem; }
   .primary, .secondary, .legend-item, .month-picker { font-size: .875rem; }
-  .field, .asset-selected-title, .photo-title { font-size: .875rem; }
+  .field, .asset-selected-title { font-size: .875rem; }
   .asset-group-inputs { grid-template-columns: minmax(0, 1fr); }
   dialog, #asset-editor, #asset-columns-editor { position: fixed; inset: auto 0 0; box-sizing: border-box; width: 100%; min-width: 0; max-width: 100vw; max-height: 92dvh; margin: 0; padding: 12px max(14px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); border-radius: 18px 18px 0 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
   #asset-editor.record-editor[open] { overflow: hidden; }
@@ -440,7 +463,7 @@ dialog::backdrop { background: #102f3b70; }
 }
 
 </style>
-  <meta name="ledger-version" content="ba046f69eee35738">
+  <meta name="ledger-version" content="ba700c2a3d3537fd">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" href="icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
@@ -493,10 +516,10 @@ dialog::backdrop { background: #102f3b70; }
         </div>
       </header>
       <div class="page-content">
-        <div class="summary" aria-label="本月收支" aria-live="polite">
+        <div class="summary panel overview-summary" aria-label="本月收支" aria-live="polite">
           <article class="metric balance">
-            <div class="metric-top"><span>本月结余</span><span class="metric-icon"><svg><use href="#wallet"/></svg></span></div>
-            <strong id="balance">¥0.00</strong><small>本月收入 − 本月支出</small>
+            <span class="metric-top">本月结余</span>
+            <strong id="balance">¥0.00</strong>
           </article>
           <button type="button" class="metric metric-filter" data-filter="income" aria-pressed="false" aria-controls="ledger-chart ledger-details">
             <span class="metric-top"><span>本月收入</span><span class="metric-icon income"><svg aria-hidden="true"><use href="#down"/></svg></span></span>
@@ -518,14 +541,24 @@ dialog::backdrop { background: #102f3b70; }
           </div>
           <div id="quick-entry-categories" role="group" aria-label="记账分类"></div>
         </section>
-        <section class="panel monthly-limit" aria-labelledby="monthly-limit-title">
-          <div><h2 id="monthly-limit-title">本月支出额度</h2><p id="monthly-limit-value" aria-live="polite">未设置</p></div>
-          <button id="edit-budget" class="secondary" type="button">设置额度</button>
+        <section class="panel overview-budget" aria-labelledby="monthly-limit-title">
+          <div class="overview-budget-heading">
+            <h2 id="monthly-limit-title">本月支出额度</h2>
+            <button id="edit-budget" class="secondary" type="button">设置额度</button>
+          </div>
+          <div id="budget-progress" hidden>
+            <div class="ring budget-ring" id="budget-ring"><div><small id="budget-ring-label">已使用</small><strong id="budget-ring-total">0%</strong></div></div>
+            <dl class="budget-metrics">
+              <div><dt id="budget-spent-label">已花费</dt><dd id="budget-spent">—</dd></div>
+              <div><dt>月度额度</dt><dd id="budget-limit">—</dd></div>
+              <div><dt id="budget-balance-label">剩余</dt><dd id="budget-balance">—</dd></div>
+            </dl>
+          </div>
         </section>
         <div class="detail-grid">
-          <section id="ledger-chart" class="panel breakdown" aria-labelledby="chart-title">
-            <div class="panel-heading"><div><h2 id="chart-title">额度概览</h2><p id="chart-description">本月净支出占计划额度的比例</p></div></div>
-            <div class="ring" id="ring"><div><small id="ring-label">未设置额度</small><strong id="ring-total">—</strong></div></div>
+          <section id="ledger-chart" class="panel breakdown" aria-labelledby="chart-title" hidden>
+            <div class="panel-heading"><div><h2 id="chart-title">支出分类</h2><p id="chart-description"></p></div></div>
+            <div class="ring" id="ring" aria-hidden="true"><div><small id="ring-label"></small><strong id="ring-total">—</strong></div></div>
             <div id="legend" class="legend"></div>
           </section>
           <section id="ledger-details" class="panel ledger" aria-labelledby="ledger-title">
@@ -536,6 +569,10 @@ dialog::backdrop { background: #102f3b70; }
                 <button type="button" data-filter="expense" aria-pressed="false">支出</button>
                 <button type="button" data-filter="income" aria-pressed="false">收入</button>
               </div>
+            </div>
+            <div id="ledger-filter-summary" hidden>
+              <span id="ledger-filter-state" role="status"></span>
+              <button id="clear-ledger-filter" class="attachment-action" type="button">清除筛选</button>
             </div>
             <label class="field ledger-search">搜索本月账单<input id="ledger-search" type="search" autocomplete="off" placeholder="备注、地点或分类"></label>
             <div id="entries"></div>
@@ -701,7 +738,7 @@ dialog::backdrop { background: #102f3b70; }
           <span id="entry-category-label" class="entry-category-heading">分类</span>
           <div id="entry-category-options" role="group" aria-labelledby="entry-category-label"></div>
         </div>
-        <label class="field">日期<span class="date-control"><span class="date-display" aria-hidden="true"><span class="date-value">选择日期</span><svg><use href="#calendar"/></svg></span><input name="date" type="date" min="0001-01-01" max="9999-12-31" required></span></label>
+        <label class="field entry-date-field">日期<span class="date-control"><span class="date-display" aria-hidden="true"><span class="date-value">选择日期</span><svg><use href="#calendar"/></svg></span><input name="date" type="date" min="0001-01-01" max="9999-12-31" required></span></label>
         <div class="location-field" hidden>
           <label for="entry-location">地点</label>
           <a id="open-amap" class="attachment-action" href="https://www.amap.com/" target="_blank" rel="noopener noreferrer">打开高德地图<svg aria-hidden="true"><use href="#up"/></svg></a>
@@ -715,10 +752,7 @@ dialog::backdrop { background: #102f3b70; }
           </div>
         </div>
         <div class="photo-field">
-          <div class="photo-heading">
-            <span class="photo-title">账单照片</span>
-            <button type="button" id="upload-photo" class="attachment-action" aria-describedby="photo-status"><svg aria-hidden="true"><use href="#plus"/></svg>上传照片</button>
-          </div>
+          <button type="button" id="upload-photo" class="attachment-action entry-photo-action" aria-describedby="photo-status"><svg aria-hidden="true"><use href="#plus"/></svg><span id="upload-photo-label">添加账单照片</span></button>
           <input id="photo-file" type="file" accept="image/*" hidden>
           <div id="photo-attachment" hidden>
             <img id="photo-preview" alt="账单照片" width="440" height="220">
@@ -858,6 +892,7 @@ const today = new Intl.DateTimeFormat("sv-SE", {
 }).format();
 let month = today.slice(0, 7);
 let filter = "all";
+let categoryFilter = null;
 let quickEntryType = "expense";
 let editingId = null;
 let noticeTimer;
@@ -950,12 +985,22 @@ function monthLabel(period) {
   return Number(period.slice(0, 4)) + "年" + Number(period.slice(5)) + "月";
 }
 
+function setLedgerFilter(type) {
+  filter = type;
+  categoryFilter = null;
+}
+
 function renderEntries(entries) {
   const query = $("ledger-search").value.trim().toLocaleLowerCase();
   const visible = entries.filter((entry) =>
     (filter === "all" || entry.type === filter) &&
+    (categoryFilter === null || entry.category === categoryFilter) &&
     (!query || [entry.note, entry.location, entry.category].some((value) =>
       value?.toLocaleLowerCase().includes(query))));
+  const scope = [filter === "expense" ? "支出" : filter === "income" ? "收入" : "全部",
+    categoryFilter, query ? "搜索结果" : null].filter(Boolean);
+  $("ledger-filter-summary").hidden = filter === "all" && !query;
+  $("ledger-filter-state").textContent = "当前查看：" + scope.join(" · ");
   $("ledger-count").textContent = "共 " + visible.length + " 笔记录";
   const list = $("entries");
   list.replaceChildren();
@@ -1012,13 +1057,24 @@ function drawChart(rows, { title, description, centerLabel, centerAmount, emptyM
     const percent = magnitude ? Math.abs(amount) / magnitude * 100 : 0;
     if (percent) stops.push(color + " " + current + "% " + (current + percent) + "%");
     current += percent;
-    const row = document.createElement("div");
+    const row = document.createElement("button");
+    row.type = "button";
     row.className = "legend-item";
+    row.dataset.category = label;
+    row.setAttribute("aria-pressed", String(label === categoryFilter));
+    row.setAttribute("aria-controls", "ledger-details");
     row.style.setProperty("--dot", color);
     row.innerHTML = "<i></i><span></span><strong></strong><small></small>";
     row.children[1].textContent = label;
     row.children[2].textContent = money(amount);
     row.children[3].textContent = Math.round(percent) + "%";
+    row.addEventListener("click", () => {
+      categoryFilter = categoryFilter === label ? null : label;
+      for (const button of legend.querySelectorAll("button[data-category]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.category === categoryFilter));
+      }
+      renderEntries(monthRecords());
+    });
     legend.append(row);
   }
   $("ring").style.background = stops.length ? "conic-gradient(" + stops.join(",") + ")" : "";
@@ -1040,9 +1096,9 @@ function renderCategoryChart(entries, total, type) {
   })).sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
   drawChart(rows, {
     title: label + "分类",
-    description: rows.some(({ amount }) => amount < 0)
-      ? "按各类别净" + label + "的绝对值计算占比"
-      : "本月各类别净" + label + "占比",
+    description: rows.length ? (rows.some(({ amount }) => amount < 0)
+      ? "按各类别净" + label + "的绝对值计算占比。点击分类查看明细。"
+      : "点击分类查看明细。") : "",
     centerLabel: "总" + label,
     centerAmount: total,
     emptyMessage: "本月暂无" + label,
@@ -1157,39 +1213,27 @@ function monthlyBudget(month, budgets) {
 const budgetPercent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 1 });
 
 function renderBudgetProgress(expense, limit) {
+  const progress = $("budget-progress");
+  progress.hidden = limit === null;
+  $("edit-budget").textContent = limit === null ? "设置额度" : "编辑额度";
+  if (limit === null) return;
+
   const used = Math.max(0, expense);
-  const fraction = limit === null ? 0 : used / limit;
-  const over = limit !== null && used > limit;
+  const fraction = used / limit;
+  const over = used > limit;
   const fill = over ? "#b84c43" : "#0d706c";
   const arc = Math.min(fraction, 1) * 100 + "%";
-  $("chart-title").textContent = "额度概览";
-  $("chart-description").textContent = limit === null
-    ? "设置本月支出额度后即可查看使用率。"
-    : "本月净支出占计划额度的比例";
-  $("ring-label").textContent = limit === null ? "未设置额度" : over ? "超过计划" : "已使用";
-  $("ring-total").textContent = limit === null ? "—" : budgetPercent.format(fraction);
-  $("ring").style.background = fraction > 0
+  progress.classList.toggle("is-over-budget", over);
+  $("budget-ring-label").textContent = over ? "超过额度" : "已使用";
+  $("budget-ring-total").textContent = budgetPercent.format(fraction);
+  $("budget-ring").style.background = fraction > 0
     ? "conic-gradient(" + fill + " 0 " + arc + ", #e6f3f4 " + arc + " 100%)"
     : "";
-
-  const rows = [
-    [records === null ? "示例支出" : "实际支出", money(expense), fill],
-    ["计划额度", limit === null ? "未设置" : money(limit), "#98b6bd"],
-  ];
-  if (limit !== null) {
-    rows.push([over ? "超出额度" : "剩余额度", money(Math.abs(limit - used)), over ? fill : "#c8e1e4"]);
-  }
-  const legend = $("legend");
-  legend.replaceChildren();
-  for (const [label, value, color] of rows) {
-    const row = document.createElement("div");
-    row.className = "legend-item budget-progress-item";
-    row.style.setProperty("--dot", color);
-    row.innerHTML = "<i></i><span></span><strong></strong>";
-    row.children[1].textContent = label;
-    row.children[2].textContent = value;
-    legend.append(row);
-  }
+  $("budget-spent-label").textContent = records === null ? "示例支出" : "已花费";
+  $("budget-spent").textContent = money(used);
+  $("budget-limit").textContent = money(limit);
+  $("budget-balance-label").textContent = over ? "超出" : "剩余";
+  $("budget-balance").textContent = money(Math.abs(limit - used));
 }
 
 function render() {
@@ -1219,11 +1263,10 @@ function render() {
   } catch {
     // Keep transaction totals available if the budget cannot be read.
   }
-  $("monthly-limit-value").textContent = limit === null ? "未设置" : money(limit);
-  $("ring").setAttribute("aria-hidden", String(filter !== "all"));
-  if (filter === "all") renderBudgetProgress(expense, limit);
-  else if (filter === "income") renderCategoryChart(incomes, income, "income");
-  else renderCategoryChart(expenses, expense, "expense");
+  renderBudgetProgress(expense, limit);
+  $("ledger-chart").hidden = filter === "all";
+  if (filter === "income") renderCategoryChart(incomes, income, "income");
+  if (filter === "expense") renderCategoryChart(expenses, expense, "expense");
 }
 
 function shiftedMonth(period, step) {
@@ -1498,7 +1541,8 @@ $("budget-form").addEventListener("submit", (event) => {
 });
 
 function syncDateDisplay(input) {
-  input.parentElement.querySelector(".date-value").textContent = input.value || "选择日期";
+  input.parentElement.querySelector(".date-value").textContent =
+    input === fields.date && input.value === today ? "今天" : input.value || "选择日期";
 }
 
 for (const input of document.querySelectorAll(".date-control input")) {
@@ -1544,6 +1588,7 @@ fields.location.addEventListener("input", () => { entryPoint = null; });
 function showPhoto(photo) {
   entryPhoto = photo;
   $("photo-attachment").hidden = !photo;
+  $("upload-photo-label").textContent = photo ? "更换账单照片" : "添加账单照片";
   if (photo) $("photo-preview").src = photo;
   else $("photo-preview").removeAttribute("src");
 }
@@ -1727,7 +1772,7 @@ form.addEventListener("submit", (event) => {
     return;
   }
   month = entry.date.slice(0, 7);
-  filter = "all";
+  setLedgerFilter("all");
   editor.close();
   render();
   announce("已保存记录");
@@ -1779,6 +1824,12 @@ quickEntryTabs.forEach((button) => {
   });
 });
 $("ledger-search").addEventListener("input", () => renderEntries(monthRecords()));
+$("clear-ledger-filter").addEventListener("click", () => {
+  $("ledger-search").value = "";
+  setLedgerFilter("all");
+  render();
+  document.querySelector('#ledger-details [data-filter="all"]').focus({ preventScroll: true });
+});
 $("close-editor").addEventListener("click", () => editor.close());
 
 const categoryDialog = $("entry-categories-dialog");
@@ -2000,7 +2051,7 @@ form.querySelectorAll('input[name="type"]').forEach((input) => {
 });
 $("entry-category-options").addEventListener("change", () => renderNoteOptions());
 filters.forEach((button) => button.addEventListener("click", () => {
-  filter = button.dataset.filter;
+  setLedgerFilter(button.dataset.filter);
   render();
 }));
 $("clear-demo").addEventListener("click", () => {
@@ -2803,7 +2854,7 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
     pendingBackup = null;
     restoreButton.hidden = true;
     $("ledger-search").value = "";
-    filter = "all";
+    setLedgerFilter("all");
     renderQuickCategories();
     render();
     route();

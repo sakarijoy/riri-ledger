@@ -715,7 +715,7 @@
     pendingBackup = null;
     restoreButton.hidden = true;
     $("ledger-search").value = "";
-    filter = "all";
+    setLedgerFilter("all");
     renderQuickCategories();
     render();
     route();
