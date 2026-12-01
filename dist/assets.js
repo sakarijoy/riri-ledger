@@ -33,6 +33,8 @@
   const assetForm = $("asset-form");
   const dateField = assetForm.elements.date;
   const error = $("asset-form-error");
+  const assetFields = $("asset-fields");
+  const previousButton = $("asset-show-previous");
   const columnsDialog = $("asset-columns-editor");
   const newColumnForm = $("new-asset-column");
   const columnStatus = $("asset-columns-status");
@@ -123,6 +125,10 @@
     return Object.values(snapshot).reduce((sum, amount) => sum + amount, 0);
   }
 
+  function canTotal(snapshot) {
+    return Object.values(snapshot).reduce((sum, amount) => sum + Math.abs(amount), 0) <= Number.MAX_SAFE_INTEGER / 2;
+  }
+
   function monthChange(snapshots, month) {
     const previous = snapshots[previousMonth(month)];
     return previous ? total(snapshots[month]) - total(previous) : null;
@@ -193,8 +199,11 @@
     const delta = document.createElement("span");
     delta.className = "asset-month-delta";
     const value = document.createElement("span");
-    showChange(value, change);
-    delta.append("较上月 ", value);
+    if (change === null) delta.textContent = "上月未记录";
+    else {
+      showChange(value, change);
+      delta.append("较上月 ", value);
+    }
     metric.append(amount, delta);
     heading.append(period, metric);
 
@@ -202,10 +211,11 @@
     body.className = "asset-card-body";
     for (const [type, columns] of groups) {
       const { section, header } = assetGroup(type, true);
-      section.open = !state.collapsedTypes?.has(type);
+      section.open = state.expandedTypes?.has(type) ?? false;
       const subtotal = document.createElement("strong");
       const balances = columns.map(({ id }) => snapshot[id]).filter((balance) => balance != null);
-      subtotal.textContent = balances.length ? money(balances.reduce((sum, balance) => sum + balance, 0)) : "—";
+      subtotal.textContent = balances.length ? money(balances.reduce((sum, balance) => sum + balance, 0)) : "未记录";
+      subtotal.classList.toggle("asset-balance-missing", !balances.length);
       header.append(subtotal);
       const list = document.createElement("dl");
       for (const { id, name } of columns) {
@@ -214,7 +224,9 @@
         const label = document.createElement("dt");
         const balance = document.createElement("dd");
         label.textContent = name;
-        balance.textContent = snapshot[id] == null ? "—" : numberFormat.format(snapshot[id] / 100);
+        const filled = Object.hasOwn(snapshot, id);
+        balance.textContent = filled ? numberFormat.format(snapshot[id] / 100) : "未填写";
+        balance.classList.toggle("asset-balance-missing", !filled);
         row.append(label, balance);
         list.append(row);
       }
@@ -240,63 +252,108 @@
     const latest = months[0];
     const change = latest ? monthChange(snapshots, latest) : null;
     $("latest-asset-total").textContent = latest ? money(total(snapshots[latest])) : "—";
-    $("latest-asset-month").textContent = latest ? dates[latest] ?? monthEnd(latest) : "暂无记录";
-    showChange($("latest-asset-change"), change);
-    $("asset-comparison").textContent = change === null
-      ? "保存相邻两个月后计算差值"
-      : "对比 " + (dates[previousMonth(latest)] ?? monthEnd(previousMonth(latest)));
+    $("latest-asset-month").textContent = latest ? "记录于 " + (dates[latest] ?? monthEnd(latest)) : "暂无记录";
+    const latestChange = $("latest-asset-change");
+    showChange(latestChange, change);
+    if (change === null) latestChange.textContent = "上月未记录";
+    $("asset-summary-change").hidden = !latest;
+    const comparison = $("asset-comparison");
+    comparison.hidden = change === null;
+    comparison.textContent = change === null ? "" : "对比 " + (dates[previousMonth(latest)] ?? monthEnd(previousMonth(latest)));
+    $("add-asset-month-label").textContent = snapshots[today.slice(0, 7)] ? "更新本月资产" : "记录资产";
 
     $("no-assets").hidden = !!months.length;
     $("no-assets").querySelector("p").textContent = columns.length
       ? "还没有资产记录"
       : "先在「管理列目」中添加要统计的资产";
     const cards = $("asset-cards");
+    const previousLatest = cards.firstElementChild?.dataset.month;
     const previousStates = new Map(Array.from(cards.children, (card) => [card.dataset.month, {
       open: card.open,
-      collapsedTypes: new Set(Array.from(card.querySelectorAll(".asset-group:not([open])"),
+      expandedTypes: new Set(Array.from(card.querySelectorAll(".asset-group[open]"),
         (group) => group.dataset.assetType)),
     }]));
     const groups = groupColumns(columns);
     cards.replaceChildren();
     for (const month of months) {
       const recordedOn = dates[month] ?? monthEnd(month);
-      cards.append(monthCard(month, recordedOn, groups, snapshots[month],
-        monthChange(snapshots, month), previousStates.get(month) ?? { open: month === latest }));
+      const state = previousStates.get(month) ?? { open: month === latest };
+      if (latest !== previousLatest) {
+        if (month === previousLatest) state.open = false;
+        if (month === latest) state.open = true;
+      }
+      cards.append(monthCard(month, recordedOn, groups, snapshots[month], monthChange(snapshots, month), state));
     }
   }
 
+  function readDraftBalances() {
+    const pairs = [];
+    for (const [id, amount] of amountFields) {
+      const cents = amount.cents;
+      if (cents !== null) pairs.push([id, cents]);
+    }
+    return Object.fromEntries(pairs);
+  }
+
+  function renderAssetDraft() {
+    const draft = readDraftBalances();
+    const filled = Object.keys(draft).length;
+    $("asset-draft-count").textContent = "已填写 " + filled + " / " + editorColumns.length + " 个账户";
+    $("asset-draft-total").textContent = filled === 0 ? "—"
+      : canTotal(draft) ? money(total(draft)) : "金额过大";
+  }
+
+  function showPreviousBalances(show) {
+    assetFields.classList.toggle("show-previous", show);
+    previousButton.setAttribute("aria-expanded", String(show));
+    previousButton.textContent = show ? "收起上月余额" : "参考上月余额";
+  }
+
   function loadMonthFields() {
-    const fields = $("asset-fields");
-    if (fields.contains(amountKeypad)) closeAmountKeypad();
-    fields.replaceChildren();
+    if (assetFields.contains(amountKeypad)) closeAmountKeypad();
+    assetFields.replaceChildren();
     amountFields.clear();
     editorColumns = [];
+    previousButton.hidden = true;
+    showPreviousBalances(false);
     try {
       const { snapshots, columns, dates = {} } = readAssets();
       loadedMonth = dateField.value.slice(0, 7);
       const snapshot = snapshots[loadedMonth] ?? {};
+      const previous = snapshots[previousMonth(loadedMonth)] ?? {};
+      $("asset-editor-title").textContent = snapshots[loadedMonth]
+        ? (loadedMonth === today.slice(0, 7) ? "更新本月资产" : "编辑资产记录")
+        : "记录资产";
       $("asset-date-note").textContent = snapshots[loadedMonth]
         ? "该月已有 " + (dates[loadedMonth] ?? monthEnd(loadedMonth)) + " 的记录，保存后将更新该月数据。"
         : "填写这一天各账户的余额。每月保留一条记录。";
       editorColumns = columns;
+      previousButton.hidden = !columns.some(({ id }) => Object.hasOwn(previous, id));
       for (const [type, members] of groupColumns(editorColumns)) {
         const { section } = assetGroup(type);
         const inputs = document.createElement("div");
         inputs.className = "asset-group-inputs field-grid";
         for (const { id, name } of members) {
           const container = document.createElement("div");
-          const amount = createAmountField(container, name, 12, "选填");
+          const amount = createAmountField(container, name, 12, "未填写", { onEdit: renderAssetDraft });
           amount.reset(snapshot[id]);
+          if (Object.hasOwn(previous, id)) {
+            const hint = document.createElement("small");
+            hint.className = "asset-previous-balance";
+            hint.textContent = "上月 " + money(previous[id]);
+            container.insertBefore(hint, amount.button);
+          }
           amountFields.set(id, amount);
           inputs.append(container);
         }
         section.append(inputs);
-        fields.append(section);
+        assetFields.append(section);
       }
       error.textContent = editorColumns.length ? "" : "请先在「管理列目」中新增资产列目。";
     } catch {
       error.textContent = "无法读取这个月的余额，请检查浏览器存储。";
     }
+    renderAssetDraft();
   }
 
   function openAssetEditor(existingMonth) {
@@ -314,7 +371,6 @@
     }
     dateField.min = existingMonth ? existingMonth + "-01" : "0001-01-01";
     dateField.max = existingMonth ? monthEnd(existingMonth) : "9999-12-31";
-    $("asset-editor-title").textContent = existingMonth ? "编辑资产记录" : "记录资产";
     loadMonthFields();
     dialog.showModal();
     dateField.focus();
@@ -434,11 +490,13 @@
         else columns.push({ id: "asset-" + crypto.randomUUID(), name, type });
         message = column ? "已保存列目。" : "已新增列目。";
       } else {
-        if (hasHistory(snapshots, id) && !window.confirm(
-          "删除「" + column.name + "」及其所有月份的余额？只有此列余额的月份也会删除。此操作无法撤销。"
+        const affected = Object.entries(snapshots).filter(([, snapshot]) => Object.hasOwn(snapshot, id));
+        const emptied = affected.filter(([, snapshot]) => Object.keys(snapshot).length === 1).length;
+        const impact = emptied ? "其中 " + emptied + " 个月只有这个账户的余额，整月记录也会删除。" : "";
+        if (affected.length && !window.confirm(
+          "删除「" + column.name + "」会移除 " + affected.length + " 个月的余额。" + impact + "此操作无法撤销。"
         )) return;
-        for (const [month, snapshot] of Object.entries(snapshots)) {
-          if (!Object.hasOwn(snapshot, id)) continue;
+        for (const [month, snapshot] of affected) {
           delete snapshot[id];
           if (!Object.keys(snapshot).length) {
             delete snapshots[month];
@@ -485,11 +543,7 @@
       error.textContent = "已切换月份，请核对该月余额后保存。";
       return;
     }
-    const snapshot = {};
-    for (const { id } of editorColumns) {
-      const cents = amountFields.get(id).cents;
-      if (cents !== null) snapshot[id] = cents;
-    }
+    const snapshot = readDraftBalances();
     if (!Object.keys(snapshot).length) {
       error.textContent = "请至少填写一个账户的余额。余额为零时可填写 0。";
       return;
@@ -504,7 +558,7 @@
       for (const [id, amount] of Object.entries(previous)) {
         if (!editorColumns.some((column) => column.id === id)) snapshot[id] = amount;
       }
-      if (Object.values(snapshot).reduce((sum, amount) => sum + Math.abs(amount), 0) > Number.MAX_SAFE_INTEGER / 2) {
+      if (!canTotal(snapshot)) {
         error.textContent = "余额金额过大，无法准确计算合计。";
         return;
       }
@@ -523,6 +577,7 @@
 
   $("add-asset-month").addEventListener("click", () => openAssetEditor());
   $("close-asset-editor").addEventListener("click", () => dialog.close());
+  previousButton.addEventListener("click", () => showPreviousBalances(previousButton.getAttribute("aria-expanded") !== "true"));
   dateField.addEventListener("change", () => {
     if (validDate(dateField.value) && dateField.value.slice(0, 7) !== loadedMonth) loadMonthFields();
   });

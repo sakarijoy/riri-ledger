@@ -191,9 +191,15 @@ button.legend-item:is(:hover, [aria-pressed="true"]) { background: #e7f4f3; bord
 .demo-bar button:hover { background: #cae9ea; }
 .notice { position: fixed; bottom: 20px; right: 20px; z-index: 2; max-width: calc(100vw - 40px); background: #183a45; color: white; border-radius: 9px; padding: 10px 15px; font-size: 13px; }
 .notice:empty { display: none; }
-.asset-summary { grid-template-columns: 1fr 1fr; }
-.asset-summary .metric { display: flex; flex-direction: column; }
-.asset-summary .metric-top { min-height: 35px; }
+#assets .asset-summary { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.asset-summary .balance, .asset-summary-change { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 12px 14px; }
+.asset-summary .balance { border: 0; border-radius: 0; box-shadow: none; }
+.asset-summary-label { display: grid; gap: 2px; font-size: .875rem; font-weight: 650; }
+.asset-summary-label small { font-size: .75rem; font-weight: 400; color: var(--muted); }
+.asset-summary .balance small { color: #e7f5f7; }
+.asset-summary .balance strong { margin: 0; text-align: right; font-size: clamp(1.375rem, 6vw, 1.75rem); }
+.asset-summary-change strong { text-align: right; font-size: .9375rem; }
+.asset-summary :is(strong, small) { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .asset-cards, #asset-fields { display: grid; gap: 10px; }
 .asset-cards:empty { display: none; }
 .asset-card { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: white; }
@@ -249,8 +255,14 @@ button.legend-item:is(:hover, [aria-pressed="true"]) { background: #e7f4f3; bord
 .asset-account-row + .asset-account-row { border-top: 1px solid #e9eff0; }
 .asset-account-row dt { color: var(--muted); }
 .asset-account-row dd { margin: 0; text-align: right; }
+.asset-balance-missing { color: var(--muted); font-weight: 400; font-size: .8125rem; }
 .asset-group-inputs { padding: 9px 10px; }
 .asset-group-inputs .field { margin-bottom: 0; }
+#asset-show-previous { margin-bottom: 8px; }
+.asset-previous-balance { color: var(--muted); font-size: .75rem; font-weight: 400; }
+#asset-fields:not(.show-previous) .asset-previous-balance { display: none; }
+.asset-draft-summary { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; color: var(--muted); font-size: .8125rem; }
+.asset-draft-summary strong { color: var(--text, #173640); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .asset-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .asset-card-actions button { min-height: 44px; border: 0; color: var(--accent); background: transparent; font-weight: 680; }
 .asset-card-actions .asset-date { border-radius: 0 0 0 11px; }
@@ -427,7 +439,6 @@ dialog::backdrop { background: #102f3b70; }
   .summary { margin-bottom: 14px; }
   :is(#overview, #combined) .month-switch { grid-column: 1 / -1; }
   .metric.balance { grid-column: 1 / -1; }
-  .asset-summary .balance { grid-column: auto; }
   .metric { padding: 11px 12px 13px; }
   .metric strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
   :is(#overview, #combined) .metric.balance strong { font-size: 1.75rem; }
@@ -582,18 +593,18 @@ dialog::backdrop { background: #102f3b70; }
       <header class="page-header">
         <div class="header-actions">
           <button id="manage-asset-columns" class="secondary" type="button">管理列目</button>
-          <button id="add-asset-month" class="primary" type="button"><svg aria-hidden="true"><use href="#plus"/></svg>记录资产</button>
+          <button id="add-asset-month" class="primary" type="button"><svg aria-hidden="true"><use href="#plus"/></svg><span id="add-asset-month-label">记录资产</span></button>
         </div>
       </header>
       <div class="page-content">
-        <div class="summary asset-summary" aria-live="polite">
+        <div class="summary panel asset-summary" aria-live="polite">
           <article class="metric balance">
-            <div class="metric-top"><span>最近资产总额</span><span class="metric-icon"><svg aria-hidden="true"><use href="#wallet"/></svg></span></div>
-            <strong id="latest-asset-total">—</strong><small id="latest-asset-month">暂无记录</small>
+            <div class="asset-summary-label"><span>最近净资产</span><small id="latest-asset-month">暂无记录</small></div>
+            <strong id="latest-asset-total">—</strong>
           </article>
-          <article class="metric">
-            <div class="metric-top"><span>较上月变化</span></div>
-            <strong id="latest-asset-change">—</strong><small id="asset-comparison">保存相邻两个月后计算差值</small>
+          <article class="asset-summary-change" id="asset-summary-change" hidden>
+            <div class="asset-summary-label"><span>较上月变化</span><small id="asset-comparison" hidden></small></div>
+            <strong id="latest-asset-change">上月未记录</strong>
           </article>
         </div>
         <section aria-labelledby="asset-history-title">
@@ -705,11 +716,16 @@ dialog::backdrop { background: #102f3b70; }
       <div id="asset-editor-body" class="record-editor-body">
         <label class="field">记录日期<span class="date-control"><span class="date-display" aria-hidden="true"><span class="date-value">选择日期</span><svg><use href="#calendar"/></svg></span><input name="date" type="date" min="0001-01-01" max="9999-12-31" required></span></label>
         <p id="asset-date-note" class="asset-form-hint" role="status"></p>
-        <p class="asset-form-hint">负债填负数。空白列目按 0 元计入合计。</p>
+        <p class="asset-form-hint">负债填负数，余额为零填 0。留空表示未填写。</p>
+        <button id="asset-show-previous" type="button" class="attachment-action" aria-controls="asset-fields" aria-expanded="false" hidden>参考上月余额</button>
         <div id="asset-fields"></div>
       </div>
       <footer class="dialog-footer">
         <p id="asset-form-error" class="form-error" role="status"></p>
+        <div class="asset-draft-summary" role="status" aria-atomic="true">
+          <span id="asset-draft-count">已填写 0 / 0</span>
+          <span>净资产预览 <strong id="asset-draft-total">—</strong></span>
+        </div>
         <button class="primary" type="submit">保存资产记录</button>
       </footer>
     </form>
@@ -1397,7 +1413,7 @@ function revealAmountKeypad(field) {
   });
 }
 
-function createAmountField(container, label, maxDigits, placeholder, { keepOpen = () => false } = {}) {
+function createAmountField(container, label, maxDigits, placeholder, { keepOpen = () => false, onEdit } = {}) {
   container.className = "field money-field";
   const title = document.createElement("span");
   title.textContent = label;
@@ -1448,6 +1464,7 @@ function createAmountField(container, label, maxDigits, placeholder, { keepOpen 
         if (digitsPattern.test(next)) draft = next;
       }
       draw();
+      onEdit?.();
     },
     handleKeydown(event) {
       if (event.ctrlKey || event.metaKey || event.altKey ||
@@ -2168,6 +2185,8 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
   const assetForm = $("asset-form");
   const dateField = assetForm.elements.date;
   const error = $("asset-form-error");
+  const assetFields = $("asset-fields");
+  const previousButton = $("asset-show-previous");
   const columnsDialog = $("asset-columns-editor");
   const newColumnForm = $("new-asset-column");
   const columnStatus = $("asset-columns-status");
@@ -2258,6 +2277,10 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
     return Object.values(snapshot).reduce((sum, amount) => sum + amount, 0);
   }
 
+  function canTotal(snapshot) {
+    return Object.values(snapshot).reduce((sum, amount) => sum + Math.abs(amount), 0) <= Number.MAX_SAFE_INTEGER / 2;
+  }
+
   function monthChange(snapshots, month) {
     const previous = snapshots[previousMonth(month)];
     return previous ? total(snapshots[month]) - total(previous) : null;
@@ -2328,8 +2351,11 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
     const delta = document.createElement("span");
     delta.className = "asset-month-delta";
     const value = document.createElement("span");
-    showChange(value, change);
-    delta.append("较上月 ", value);
+    if (change === null) delta.textContent = "上月未记录";
+    else {
+      showChange(value, change);
+      delta.append("较上月 ", value);
+    }
     metric.append(amount, delta);
     heading.append(period, metric);
 
@@ -2337,10 +2363,11 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
     body.className = "asset-card-body";
     for (const [type, columns] of groups) {
       const { section, header } = assetGroup(type, true);
-      section.open = !state.collapsedTypes?.has(type);
+      section.open = state.expandedTypes?.has(type) ?? false;
       const subtotal = document.createElement("strong");
       const balances = columns.map(({ id }) => snapshot[id]).filter((balance) => balance != null);
-      subtotal.textContent = balances.length ? money(balances.reduce((sum, balance) => sum + balance, 0)) : "—";
+      subtotal.textContent = balances.length ? money(balances.reduce((sum, balance) => sum + balance, 0)) : "未记录";
+      subtotal.classList.toggle("asset-balance-missing", !balances.length);
       header.append(subtotal);
       const list = document.createElement("dl");
       for (const { id, name } of columns) {
@@ -2349,7 +2376,9 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
         const label = document.createElement("dt");
         const balance = document.createElement("dd");
         label.textContent = name;
-        balance.textContent = snapshot[id] == null ? "—" : numberFormat.format(snapshot[id] / 100);
+        const filled = Object.hasOwn(snapshot, id);
+        balance.textContent = filled ? numberFormat.format(snapshot[id] / 100) : "未填写";
+        balance.classList.toggle("asset-balance-missing", !filled);
         row.append(label, balance);
         list.append(row);
       }
@@ -2375,63 +2404,108 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
     const latest = months[0];
     const change = latest ? monthChange(snapshots, latest) : null;
     $("latest-asset-total").textContent = latest ? money(total(snapshots[latest])) : "—";
-    $("latest-asset-month").textContent = latest ? dates[latest] ?? monthEnd(latest) : "暂无记录";
-    showChange($("latest-asset-change"), change);
-    $("asset-comparison").textContent = change === null
-      ? "保存相邻两个月后计算差值"
-      : "对比 " + (dates[previousMonth(latest)] ?? monthEnd(previousMonth(latest)));
+    $("latest-asset-month").textContent = latest ? "记录于 " + (dates[latest] ?? monthEnd(latest)) : "暂无记录";
+    const latestChange = $("latest-asset-change");
+    showChange(latestChange, change);
+    if (change === null) latestChange.textContent = "上月未记录";
+    $("asset-summary-change").hidden = !latest;
+    const comparison = $("asset-comparison");
+    comparison.hidden = change === null;
+    comparison.textContent = change === null ? "" : "对比 " + (dates[previousMonth(latest)] ?? monthEnd(previousMonth(latest)));
+    $("add-asset-month-label").textContent = snapshots[today.slice(0, 7)] ? "更新本月资产" : "记录资产";
 
     $("no-assets").hidden = !!months.length;
     $("no-assets").querySelector("p").textContent = columns.length
       ? "还没有资产记录"
       : "先在「管理列目」中添加要统计的资产";
     const cards = $("asset-cards");
+    const previousLatest = cards.firstElementChild?.dataset.month;
     const previousStates = new Map(Array.from(cards.children, (card) => [card.dataset.month, {
       open: card.open,
-      collapsedTypes: new Set(Array.from(card.querySelectorAll(".asset-group:not([open])"),
+      expandedTypes: new Set(Array.from(card.querySelectorAll(".asset-group[open]"),
         (group) => group.dataset.assetType)),
     }]));
     const groups = groupColumns(columns);
     cards.replaceChildren();
     for (const month of months) {
       const recordedOn = dates[month] ?? monthEnd(month);
-      cards.append(monthCard(month, recordedOn, groups, snapshots[month],
-        monthChange(snapshots, month), previousStates.get(month) ?? { open: month === latest }));
+      const state = previousStates.get(month) ?? { open: month === latest };
+      if (latest !== previousLatest) {
+        if (month === previousLatest) state.open = false;
+        if (month === latest) state.open = true;
+      }
+      cards.append(monthCard(month, recordedOn, groups, snapshots[month], monthChange(snapshots, month), state));
     }
   }
 
+  function readDraftBalances() {
+    const pairs = [];
+    for (const [id, amount] of amountFields) {
+      const cents = amount.cents;
+      if (cents !== null) pairs.push([id, cents]);
+    }
+    return Object.fromEntries(pairs);
+  }
+
+  function renderAssetDraft() {
+    const draft = readDraftBalances();
+    const filled = Object.keys(draft).length;
+    $("asset-draft-count").textContent = "已填写 " + filled + " / " + editorColumns.length + " 个账户";
+    $("asset-draft-total").textContent = filled === 0 ? "—"
+      : canTotal(draft) ? money(total(draft)) : "金额过大";
+  }
+
+  function showPreviousBalances(show) {
+    assetFields.classList.toggle("show-previous", show);
+    previousButton.setAttribute("aria-expanded", String(show));
+    previousButton.textContent = show ? "收起上月余额" : "参考上月余额";
+  }
+
   function loadMonthFields() {
-    const fields = $("asset-fields");
-    if (fields.contains(amountKeypad)) closeAmountKeypad();
-    fields.replaceChildren();
+    if (assetFields.contains(amountKeypad)) closeAmountKeypad();
+    assetFields.replaceChildren();
     amountFields.clear();
     editorColumns = [];
+    previousButton.hidden = true;
+    showPreviousBalances(false);
     try {
       const { snapshots, columns, dates = {} } = readAssets();
       loadedMonth = dateField.value.slice(0, 7);
       const snapshot = snapshots[loadedMonth] ?? {};
+      const previous = snapshots[previousMonth(loadedMonth)] ?? {};
+      $("asset-editor-title").textContent = snapshots[loadedMonth]
+        ? (loadedMonth === today.slice(0, 7) ? "更新本月资产" : "编辑资产记录")
+        : "记录资产";
       $("asset-date-note").textContent = snapshots[loadedMonth]
         ? "该月已有 " + (dates[loadedMonth] ?? monthEnd(loadedMonth)) + " 的记录，保存后将更新该月数据。"
         : "填写这一天各账户的余额。每月保留一条记录。";
       editorColumns = columns;
+      previousButton.hidden = !columns.some(({ id }) => Object.hasOwn(previous, id));
       for (const [type, members] of groupColumns(editorColumns)) {
         const { section } = assetGroup(type);
         const inputs = document.createElement("div");
         inputs.className = "asset-group-inputs field-grid";
         for (const { id, name } of members) {
           const container = document.createElement("div");
-          const amount = createAmountField(container, name, 12, "选填");
+          const amount = createAmountField(container, name, 12, "未填写", { onEdit: renderAssetDraft });
           amount.reset(snapshot[id]);
+          if (Object.hasOwn(previous, id)) {
+            const hint = document.createElement("small");
+            hint.className = "asset-previous-balance";
+            hint.textContent = "上月 " + money(previous[id]);
+            container.insertBefore(hint, amount.button);
+          }
           amountFields.set(id, amount);
           inputs.append(container);
         }
         section.append(inputs);
-        fields.append(section);
+        assetFields.append(section);
       }
       error.textContent = editorColumns.length ? "" : "请先在「管理列目」中新增资产列目。";
     } catch {
       error.textContent = "无法读取这个月的余额，请检查浏览器存储。";
     }
+    renderAssetDraft();
   }
 
   function openAssetEditor(existingMonth) {
@@ -2449,7 +2523,6 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
     }
     dateField.min = existingMonth ? existingMonth + "-01" : "0001-01-01";
     dateField.max = existingMonth ? monthEnd(existingMonth) : "9999-12-31";
-    $("asset-editor-title").textContent = existingMonth ? "编辑资产记录" : "记录资产";
     loadMonthFields();
     dialog.showModal();
     dateField.focus();
@@ -2569,11 +2642,13 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
         else columns.push({ id: "asset-" + crypto.randomUUID(), name, type });
         message = column ? "已保存列目。" : "已新增列目。";
       } else {
-        if (hasHistory(snapshots, id) && !window.confirm(
-          "删除「" + column.name + "」及其所有月份的余额？只有此列余额的月份也会删除。此操作无法撤销。"
+        const affected = Object.entries(snapshots).filter(([, snapshot]) => Object.hasOwn(snapshot, id));
+        const emptied = affected.filter(([, snapshot]) => Object.keys(snapshot).length === 1).length;
+        const impact = emptied ? "其中 " + emptied + " 个月只有这个账户的余额，整月记录也会删除。" : "";
+        if (affected.length && !window.confirm(
+          "删除「" + column.name + "」会移除 " + affected.length + " 个月的余额。" + impact + "此操作无法撤销。"
         )) return;
-        for (const [month, snapshot] of Object.entries(snapshots)) {
-          if (!Object.hasOwn(snapshot, id)) continue;
+        for (const [month, snapshot] of affected) {
           delete snapshot[id];
           if (!Object.keys(snapshot).length) {
             delete snapshots[month];
@@ -2620,11 +2695,7 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
       error.textContent = "已切换月份，请核对该月余额后保存。";
       return;
     }
-    const snapshot = {};
-    for (const { id } of editorColumns) {
-      const cents = amountFields.get(id).cents;
-      if (cents !== null) snapshot[id] = cents;
-    }
+    const snapshot = readDraftBalances();
     if (!Object.keys(snapshot).length) {
       error.textContent = "请至少填写一个账户的余额。余额为零时可填写 0。";
       return;
@@ -2639,7 +2710,7 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
       for (const [id, amount] of Object.entries(previous)) {
         if (!editorColumns.some((column) => column.id === id)) snapshot[id] = amount;
       }
-      if (Object.values(snapshot).reduce((sum, amount) => sum + Math.abs(amount), 0) > Number.MAX_SAFE_INTEGER / 2) {
+      if (!canTotal(snapshot)) {
         error.textContent = "余额金额过大，无法准确计算合计。";
         return;
       }
@@ -2658,6 +2729,7 @@ for (const eventName of ["gesturestart", "gesturechange"]) {
 
   $("add-asset-month").addEventListener("click", () => openAssetEditor());
   $("close-asset-editor").addEventListener("click", () => dialog.close());
+  previousButton.addEventListener("click", () => showPreviousBalances(previousButton.getAttribute("aria-expanded") !== "true"));
   dateField.addEventListener("change", () => {
     if (validDate(dateField.value) && dateField.value.slice(0, 7) !== loadedMonth) loadMonthFields();
   });

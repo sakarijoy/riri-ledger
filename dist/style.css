@@ -181,9 +181,15 @@ button.legend-item:is(:hover, [aria-pressed="true"]) { background: #e7f4f3; bord
 .demo-bar button:hover { background: #cae9ea; }
 .notice { position: fixed; bottom: 20px; right: 20px; z-index: 2; max-width: calc(100vw - 40px); background: #183a45; color: white; border-radius: 9px; padding: 10px 15px; font-size: 13px; }
 .notice:empty { display: none; }
-.asset-summary { grid-template-columns: 1fr 1fr; }
-.asset-summary .metric { display: flex; flex-direction: column; }
-.asset-summary .metric-top { min-height: 35px; }
+#assets .asset-summary { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.asset-summary .balance, .asset-summary-change { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 12px 14px; }
+.asset-summary .balance { border: 0; border-radius: 0; box-shadow: none; }
+.asset-summary-label { display: grid; gap: 2px; font-size: .875rem; font-weight: 650; }
+.asset-summary-label small { font-size: .75rem; font-weight: 400; color: var(--muted); }
+.asset-summary .balance small { color: #e7f5f7; }
+.asset-summary .balance strong { margin: 0; text-align: right; font-size: clamp(1.375rem, 6vw, 1.75rem); }
+.asset-summary-change strong { text-align: right; font-size: .9375rem; }
+.asset-summary :is(strong, small) { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .asset-cards, #asset-fields { display: grid; gap: 10px; }
 .asset-cards:empty { display: none; }
 .asset-card { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: white; }
@@ -239,8 +245,14 @@ button.legend-item:is(:hover, [aria-pressed="true"]) { background: #e7f4f3; bord
 .asset-account-row + .asset-account-row { border-top: 1px solid #e9eff0; }
 .asset-account-row dt { color: var(--muted); }
 .asset-account-row dd { margin: 0; text-align: right; }
+.asset-balance-missing { color: var(--muted); font-weight: 400; font-size: .8125rem; }
 .asset-group-inputs { padding: 9px 10px; }
 .asset-group-inputs .field { margin-bottom: 0; }
+#asset-show-previous { margin-bottom: 8px; }
+.asset-previous-balance { color: var(--muted); font-size: .75rem; font-weight: 400; }
+#asset-fields:not(.show-previous) .asset-previous-balance { display: none; }
+.asset-draft-summary { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; color: var(--muted); font-size: .8125rem; }
+.asset-draft-summary strong { color: var(--text, #173640); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .asset-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--line); }
 .asset-card-actions button { min-height: 44px; border: 0; color: var(--accent); background: transparent; font-weight: 680; }
 .asset-card-actions .asset-date { border-radius: 0 0 0 11px; }
@@ -417,7 +429,6 @@ dialog::backdrop { background: #102f3b70; }
   .summary { margin-bottom: 14px; }
   :is(#overview, #combined) .month-switch { grid-column: 1 / -1; }
   .metric.balance { grid-column: 1 / -1; }
-  .asset-summary .balance { grid-column: auto; }
   .metric { padding: 11px 12px 13px; }
   .metric strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
   :is(#overview, #combined) .metric.balance strong { font-size: 1.75rem; }

@@ -130,18 +130,18 @@
       <header class="page-header">
         <div class="header-actions">
           <button id="manage-asset-columns" class="secondary" type="button">管理列目</button>
-          <button id="add-asset-month" class="primary" type="button"><svg aria-hidden="true"><use href="#plus"/></svg>记录资产</button>
+          <button id="add-asset-month" class="primary" type="button"><svg aria-hidden="true"><use href="#plus"/></svg><span id="add-asset-month-label">记录资产</span></button>
         </div>
       </header>
       <div class="page-content">
-        <div class="summary asset-summary" aria-live="polite">
+        <div class="summary panel asset-summary" aria-live="polite">
           <article class="metric balance">
-            <div class="metric-top"><span>最近资产总额</span><span class="metric-icon"><svg aria-hidden="true"><use href="#wallet"/></svg></span></div>
-            <strong id="latest-asset-total">—</strong><small id="latest-asset-month">暂无记录</small>
+            <div class="asset-summary-label"><span>最近净资产</span><small id="latest-asset-month">暂无记录</small></div>
+            <strong id="latest-asset-total">—</strong>
           </article>
-          <article class="metric">
-            <div class="metric-top"><span>较上月变化</span></div>
-            <strong id="latest-asset-change">—</strong><small id="asset-comparison">保存相邻两个月后计算差值</small>
+          <article class="asset-summary-change" id="asset-summary-change" hidden>
+            <div class="asset-summary-label"><span>较上月变化</span><small id="asset-comparison" hidden></small></div>
+            <strong id="latest-asset-change">上月未记录</strong>
           </article>
         </div>
         <section aria-labelledby="asset-history-title">
@@ -253,11 +253,16 @@
       <div id="asset-editor-body" class="record-editor-body">
         <label class="field">记录日期<span class="date-control"><span class="date-display" aria-hidden="true"><span class="date-value">选择日期</span><svg><use href="#calendar"/></svg></span><input name="date" type="date" min="0001-01-01" max="9999-12-31" required></span></label>
         <p id="asset-date-note" class="asset-form-hint" role="status"></p>
-        <p class="asset-form-hint">负债填负数。空白列目按 0 元计入合计。</p>
+        <p class="asset-form-hint">负债填负数，余额为零填 0。留空表示未填写。</p>
+        <button id="asset-show-previous" type="button" class="attachment-action" aria-controls="asset-fields" aria-expanded="false" hidden>参考上月余额</button>
         <div id="asset-fields"></div>
       </div>
       <footer class="dialog-footer">
         <p id="asset-form-error" class="form-error" role="status"></p>
+        <div class="asset-draft-summary" role="status" aria-atomic="true">
+          <span id="asset-draft-count">已填写 0 / 0</span>
+          <span>净资产预览 <strong id="asset-draft-total">—</strong></span>
+        </div>
         <button class="primary" type="submit">保存资产记录</button>
       </footer>
     </form>

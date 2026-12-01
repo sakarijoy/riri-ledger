@@ -570,7 +570,7 @@ function revealAmountKeypad(field) {
   });
 }
 
-function createAmountField(container, label, maxDigits, placeholder, { keepOpen = () => false } = {}) {
+function createAmountField(container, label, maxDigits, placeholder, { keepOpen = () => false, onEdit } = {}) {
   container.className = "field money-field";
   const title = document.createElement("span");
   title.textContent = label;
@@ -621,6 +621,7 @@ function createAmountField(container, label, maxDigits, placeholder, { keepOpen 
         if (digitsPattern.test(next)) draft = next;
       }
       draw();
+      onEdit?.();
     },
     handleKeydown(event) {
       if (event.ctrlKey || event.metaKey || event.altKey ||
